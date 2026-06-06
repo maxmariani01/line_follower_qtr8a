@@ -1,0 +1,16 @@
+# PlatformIO
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# VSCode / editores
+.vscode/
+.idea/
+*.code-workspace
+
+# Build / artefactos
+*.elf
+*.bin
+*.hex
+*.o
+*.a
