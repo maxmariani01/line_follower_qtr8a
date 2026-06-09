@@ -98,12 +98,13 @@ Pines de **dirección juntos y en orden** (PB12–PB15) y los **dos PWM juntos**
 
 ```
 line_follower_qtr8a/
-├── platformio.ini      # entorno bluepill_f103c8 + librería QTRSensors
+├── platformio.ini      # entornos: 'bluepill_f103c8' (robot) y 'test' (prueba HW)
 ├── include/
 │   ├── pins.h          # mapa de pines (editar acá si recableás)
 │   └── tb6612.h        # driver del puente H (clase TB6612)
 ├── src/
-│   └── main.cpp        # calibración girando sobre el eje + PID
+│   ├── main.cpp        # firmware del robot: calibración + PID
+│   └── test_hw.cpp     # firmware de prueba: sensor + motores por UART
 ├── README.md
 └── CONEXIONES.md       # este documento
 ```
@@ -125,19 +126,69 @@ line_follower_qtr8a/
 
 ---
 
+## 5.b Firmware de prueba de hardware (`test_hw.cpp`)
+
+Programa independiente para verificar el sensor y los motores **antes** de
+ajustar el PID. Habla por **UART (USART1 = `Serial1`)** con un adaptador USB-TTL.
+
+### Conexión del adaptador USB-TTL (TX/RX cruzados)
+
+| Adaptador USB-TTL | Pin Blue Pill | Nota                                   |
+|-------------------|:-------------:|:---------------------------------------|
+| TX                | PA10          | RX del micro                           |
+| RX                | PA9           | TX del micro                           |
+| GND               | GND           | **común** con la placa y la batería    |
+| VCC               | — no conectar | si la placa ya está alimentada         |
+
+> No conectes el VCC del adaptador si la placa ya recibe energía por otro lado
+> (ST-Link, USB o batería), para no enfrentar fuentes. PA9/PA10 toleran 5V en RX.
+
+### Uso
+
+```bash
+pio run -e test -t upload        # carga el firmware de prueba (vía ST-Link)
+pio device monitor -e test       # abre el /dev/ttyUSB* del adaptador a 115200
+```
+
+Comandos por teclado en el monitor:
+
+| Tecla   | Acción                                         |
+|:-------:|:-----------------------------------------------|
+| `s`     | activa/pausa el stream de los 8 sensores       |
+| `e`     | enciende/apaga los LEDs IR (emisores) al leer  |
+| `f`/`b` | ambos motores adelante / reversa               |
+| `l`/`r` | giro izquierda / derecha                        |
+| `1`/`2` | motor IZQ adelante / reversa                    |
+| `3`/`4` | motor DER adelante / reversa                    |
+| `x`     | STOP                                            |
+| `+`/`-` | sube / baja la velocidad de prueba              |
+| `h`     | reimprime el menú                               |
+
+El stream imprime `S:  v1 v2 ... v8`. Interpretación: **~0 = mucho reflejo
+(blanco)**, **~1023 = poco reflejo (negro / línea)**. Pasá la línea por cada
+sensor para confirmar el orden PA0→PA7.
+
+---
+
 ## 6. Compilar y cargar
+
+El proyecto tiene dos entornos en `platformio.ini`:
 
 ```bash
 cd line_follower_qtr8a
-pio run                 # compila
-pio run -t upload       # carga (por defecto vía ST-Link)
-pio device monitor      # monitor serie a 115200
+
+# Robot (seguidor de linea con PID)
+pio run -e bluepill_f103c8 -t upload
+
+# Prueba de hardware (sensor + motores por UART)
+pio run -e test -t upload
+pio device monitor -e test          # 115200, /dev/ttyUSB* del adaptador
 ```
 
-Si cargás por **USB-serial** (a A9/A10) o **DFU**, cambiá `upload_protocol` en
-`platformio.ini` a `serial` o `dfu`.
+Si cargás por **USB-serial** o **DFU** en lugar de ST-Link, cambiá
+`upload_protocol` en `platformio.ini` a `serial` o `dfu`.
 
-> Última compilación verificada: **OK** — RAM 6.1% (1256/20480 B), Flash 35.7% (23428/65536 B).
+> Compilación verificada: robot OK (Flash 35.7%) · test OK (Flash 52.8%).
 
 ---
 

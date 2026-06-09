@@ -26,7 +26,7 @@ const uint8_t sensorPins[SensorCount] = {
 //  Motores  (ajusta 'invert' si alguno gira al reves)
 // ----------------------------------------------------------------------------
 TB6612 motorLeft (PWMA, AIN1, AIN2, /*invert=*/false);
-TB6612 motorRight(PWMB, BIN1, BIN2, /*invert=*/false);
+TB6612 motorRight(PWMB, BIN1, BIN2, /*invert=*/true);
 
 // ----------------------------------------------------------------------------
 //  Parametros PID  (PUNTO DE PARTIDA - ajustar en pista)
